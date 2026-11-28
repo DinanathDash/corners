@@ -10,8 +10,8 @@ A Droplet for [Droppy](https://getdroppy.app), built with [DroppyKit](https://ge
 - **Apple continuous squircle curvature.** Emulates Apple's native continuous superellipse (G2 curvature / ~60% corner smoothing), alongside a classic circular arc mode.
 - **Micro corner overlays.** Renders only at the screen corners with zero CPU overhead, zero extra compositing latency, and no ProMotion 120Hz frame drops.
 - **Mouse passthrough.** Completely non-interactive and transparent to clicks, drags, full-screen apps, and Dock interactions.
-- **Fringe-styled shelf widget.** Live shelf widget featuring active play/pause wash button styling, dynamic greying out when paused, and solo and paired layouts.
-- **Island notification HUD.** Transient island pill and expanded HUD card matching Fringe with leading corner art, trailing radius indicator, and quick actions to toggle or jump to settings.
+- **Interactive shelf widget.** Live shelf widget featuring active play/pause wash button styling, dynamic greying out when paused, and solo and paired layouts.
+- **Island notification HUD.** Transient island pill and expanded HUD card with leading corner art, trailing radius indicator, and quick actions to toggle or jump to settings.
 - **Droppy shortcuts integration.** Direct keyboard shortcut support managed through Droppy's native Shortcuts settings with live chord readout.
 
 ## How to use it
