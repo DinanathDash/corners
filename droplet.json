@@ -1,0 +1,50 @@
+{
+  "id": "corners",
+  "name": "Corners",
+  "version": "1.0.0",
+  "summary": "Rounded screen corners matching modern MacBook displays",
+  "description": "Corners gives your Mac's screen smoothly rounded bottom corners to mirror the top corners of modern Apple displays, or softens all four corners of external monitors.\n\nChoose between Apple's continuous squircle curve or classic circular rounding, customize the corner radius with a quick slider or presets (including the exact 18 pt MacBook Pro match), and pick which displays to round.\n\nThe lightweight corner overlays pass all mouse clicks and gestures straight through to your apps and the Dock with zero latency and zero impact on ProMotion battery life.",
+  "category": "System",
+  "kit": {
+    "abi": 1,
+    "minAPI": "1.26.0"
+  },
+  "minAppVersion": "15.3.0",
+  "capabilities": [
+    "global-shortcuts",
+    "hud"
+  ],
+  "capabilityReasons": {
+    "global-shortcuts": "Toggles rounded screen corners on and off with a keyboard shortcut.",
+    "hud": "Shows status when toggling rounded corners."
+  },
+  "surfaces": [
+    "shelf-widget",
+    "settings-pane",
+    "hud"
+  ],
+  "icon": "Corners.icon",
+  "creator": {
+    "name": "Dinanath Dash",
+    "kind": "community",
+    "url": "https://dinanath.dev",
+    "avatar": "Creator.png",
+    "gitlab": "DinanathDash"
+  },
+  "source": {
+    "repository": "https://gitlab.com/droppyformac1/droplets/-/tree/main/droplets/corners",
+    "license": "MIT"
+  },
+  "screenshots": [],
+  "keywords": [
+    "corners",
+    "rounded corners",
+    "display",
+    "screen",
+    "bezel",
+    "proled",
+    "macbook",
+    "displaperture",
+    "squircle"
+  ]
+}
