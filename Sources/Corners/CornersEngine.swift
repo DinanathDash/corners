@@ -47,15 +47,7 @@ public final class CornersEngine: ObservableObject {
             }
             .store(in: &cancellables)
 
-        // Space changes (native full-screen apps and virtual desktops)
-        wsNc.publisher(for: NSWorkspace.activeSpaceDidChangeNotification)
-            .receive(on: RunLoop.main)
-            .sink { [weak self] _ in
-                self?.reorderActiveWindows()
-            }
-            .store(in: &cancellables)
-
-        // Screen wake / lock screen unlock
+        // Screen wake / session become active
         wsNc.publisher(for: NSWorkspace.screensDidWakeNotification)
             .receive(on: RunLoop.main)
             .sink { [weak self] _ in
@@ -69,6 +61,26 @@ public final class CornersEngine: ObservableObject {
                 self?.refreshWindows()
             }
             .store(in: &cancellables)
+
+        // Lock screen and screensaver transitions
+        let dnc = DistributedNotificationCenter.default()
+        let lockScreenNotifications: [Notification.Name] = [
+            Notification.Name("com.apple.screenIsLocked"),
+            Notification.Name("com.apple.screensaver.didstart")
+        ]
+
+        for name in lockScreenNotifications {
+            dnc.publisher(for: name)
+                .receive(on: RunLoop.main)
+                .sink { [weak self] _ in
+                    guard let self, self.settings.isEnabled else { return }
+                    for window in self.activeWindows.values {
+                        window.orderFrontRegardless()
+                        TopWindowElevator.shared.elevate(window: window)
+                    }
+                }
+                .store(in: &cancellables)
+        }
 
         // Settings updates
         settings.objectWillChange
@@ -119,6 +131,7 @@ public final class CornersEngine: ObservableObject {
                 if let window = activeWindows[key] {
                     window.update(screen: screen, radius: settings.radius, style: settings.style)
                     window.orderFrontRegardless()
+                    TopWindowElevator.shared.elevate(window: window)
                 } else {
                     let window = CornerOverlayWindow(
                         corner: corner,
@@ -136,13 +149,6 @@ public final class CornersEngine: ObservableObject {
         for (key, window) in activeWindows where !desiredKeys.contains(key) {
             window.tearDown()
             activeWindows.removeValue(forKey: key)
-        }
-    }
-
-    private func reorderActiveWindows() {
-        guard settings.isEnabled else { return }
-        for window in activeWindows.values {
-            window.orderFrontRegardless()
         }
     }
 

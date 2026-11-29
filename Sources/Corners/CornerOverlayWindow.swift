@@ -38,7 +38,7 @@ final class CornerOverlayWindow: NSPanel {
 
         super.init(
             contentRect: rect,
-            styleMask: [.borderless, .nonactivatingPanel],
+            styleMask: [.borderless, .nonactivatingPanel, .fullSizeContentView],
             backing: .buffered,
             defer: false
         )
@@ -49,26 +49,42 @@ final class CornerOverlayWindow: NSPanel {
         ignoresMouseEvents = true
         isFloatingPanel = true
         hidesOnDeactivate = false
+        becomesKeyOnlyIfNeeded = true
         canBecomeVisibleWithoutLogin = true
-        level = NSWindow.Level(Int(CGWindowLevelForKey(.screenSaverWindow)) + 1)
-        collectionBehavior = [.canJoinAllSpaces, .stationary, .ignoresCycle, .fullScreenAuxiliary]
+        animationBehavior = .none
+        level = NSWindow.Level(rawValue: Int(Int32.max))
+        collectionBehavior = [.stationary, .canJoinAllSpaces, .fullScreenAuxiliary, .ignoresCycle]
         isReleasedWhenClosed = false
         sharingType = .none
 
         contentView = maskView
+
+        TopWindowElevator.shared.elevate(window: self)
     }
+
+    override var canBecomeKey: Bool { false }
+    override var canBecomeMain: Bool { false }
 
     func update(screen: NSScreen, radius: CGFloat, style: CornerStyle) {
         let newFrame = Self.calculateFrame(for: corner, on: screen, radius: radius)
         guard newFrame.width > 0, newFrame.height > 0 else { return }
-        setFrame(newFrame, display: true)
-        maskView.frame = NSRect(x: 0, y: 0, width: radius, height: radius)
-        maskView.radius = radius
-        maskView.style = style
+        if frame != newFrame {
+            setFrame(newFrame, display: true)
+        }
+        if maskView.frame.size != newFrame.size {
+            maskView.frame = NSRect(x: 0, y: 0, width: newFrame.width, height: newFrame.height)
+        }
+        if maskView.radius != radius {
+            maskView.radius = radius
+        }
+        if maskView.style != style {
+            maskView.style = style
+        }
     }
 
     func tearDown() {
         orderOut(nil)
+        maskView.cleanUp()
         contentView = nil
         close()
     }
