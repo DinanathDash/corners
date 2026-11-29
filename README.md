@@ -36,6 +36,10 @@ A Droplet for [Droppy](https://getdroppy.app), built with [DroppyKit](https://ge
 
 Corners requires no special permissions, captures no screen content, intercepts no keyboard or mouse events, and sends no data off your Mac. All settings are stored locally in Droppy's droplet preferences.
 
+## Credits
+
+- App icon designed by [@tixtixtixtix](https://github.com/tixtixtixtix).
+
 ## License
 
 MIT. See [LICENSE](LICENSE).
