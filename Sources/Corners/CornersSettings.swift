@@ -94,6 +94,7 @@ public final class CornersSettings: ObservableObject {
 
     private var host: DropletHost?
     private var isUpdatingPresetInternally = false
+    private var isLoading = false
 
     @Published public var isEnabled: Bool = true {
         didSet { save() }
@@ -101,7 +102,7 @@ public final class CornersSettings: ObservableObject {
 
     @Published public var radius: CGFloat = 18 {
         didSet {
-            if !isUpdatingPresetInternally {
+            if !isLoading && !isUpdatingPresetInternally {
                 updatePresetFromCurrentValues()
             }
             save()
@@ -110,7 +111,7 @@ public final class CornersSettings: ObservableObject {
 
     @Published public var style: CornerStyle = .squircle {
         didSet {
-            if !isUpdatingPresetInternally {
+            if !isLoading && !isUpdatingPresetInternally {
                 updatePresetFromCurrentValues()
             }
             save()
@@ -119,7 +120,7 @@ public final class CornersSettings: ObservableObject {
 
     @Published public var preset: CornerPreset = .mbp {
         didSet {
-            if let config = preset.configuration {
+            if !isLoading, let config = preset.configuration {
                 isUpdatingPresetInternally = true
                 radius = config.radius
                 style = config.style
@@ -164,6 +165,10 @@ public final class CornersSettings: ObservableObject {
 
     private func load() {
         guard let preferences = host?.preferences else { return }
+        // Guard against didSet -> save() overwriting remaining keys with defaults mid-load.
+        isLoading = true
+        defer { isLoading = false }
+
         if let storedEnabled = preferences.value(forKey: Keys.isEnabled, as: Bool.self) {
             isEnabled = storedEnabled
         }
@@ -194,7 +199,7 @@ public final class CornersSettings: ObservableObject {
     }
 
     private func save() {
-        guard let preferences = host?.preferences else { return }
+        guard !isLoading, let preferences = host?.preferences else { return }
         preferences.setValue(isEnabled, forKey: Keys.isEnabled)
         preferences.setValue(Double(radius), forKey: Keys.radius)
         preferences.setValue(style.rawValue, forKey: Keys.style)
