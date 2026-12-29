@@ -33,8 +33,8 @@ final class CornerOverlayWindow: NSPanel {
 
     init(corner: CornerPosition, screen: NSScreen, radius: CGFloat, style: CornerStyle) {
         self.corner = corner
-        self.maskView = CornerMaskView(corner: corner, radius: radius, style: style)
         let rect = Self.calculateFrame(for: corner, on: screen, radius: radius)
+        self.maskView = CornerMaskView(corner: corner, radius: rect.width, style: style)
 
         super.init(
             contentRect: rect,
@@ -61,9 +61,12 @@ final class CornerOverlayWindow: NSPanel {
     func update(screen: NSScreen, radius: CGFloat, style: CornerStyle) {
         let newFrame = Self.calculateFrame(for: corner, on: screen, radius: radius)
         guard newFrame.width > 0, newFrame.height > 0 else { return }
-        setFrame(newFrame, display: true)
-        maskView.frame = NSRect(x: 0, y: 0, width: radius, height: radius)
-        maskView.radius = radius
+        let clampedRadius = newFrame.width
+        if frame != newFrame {
+            setFrame(newFrame, display: true)
+            maskView.frame = NSRect(x: 0, y: 0, width: clampedRadius, height: clampedRadius)
+        }
+        maskView.radius = clampedRadius
         maskView.style = style
     }
 

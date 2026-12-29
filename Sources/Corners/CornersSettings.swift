@@ -5,7 +5,7 @@
 
 import AppKit
 import Combine
-import DroppyKit
+@_weakLinked import DroppyKit
 import Foundation
 import SwiftUI
 
@@ -15,8 +15,15 @@ public enum CornerStyle: String, CaseIterable, Codable, Sendable {
 
     public var title: String {
         switch self {
-        case .squircle: return "Continuous (squircle)"
-        case .circular: return "Circular"
+        case .squircle: return String(dropletLocalized: "Continuous (squircle)")
+        case .circular: return String(dropletLocalized: "Circular")
+        }
+    }
+
+    public var systemImage: String {
+        switch self {
+        case .squircle: return "app"
+        case .circular: return "circle"
         }
     }
 }
@@ -27,8 +34,15 @@ public enum TargetCorners: String, CaseIterable, Codable, Sendable {
 
     public var title: String {
         switch self {
-        case .bottomOnly: return "Bottom only"
-        case .allFour: return "All four corners"
+        case .bottomOnly: return String(dropletLocalized: "Bottom only")
+        case .allFour: return String(dropletLocalized: "All four corners")
+        }
+    }
+
+    public var systemImage: String {
+        switch self {
+        case .bottomOnly: return "rectangle.bottomhalf.inset.filled"
+        case .allFour: return "rectangle.inset.filled"
         }
     }
 }
@@ -40,9 +54,17 @@ public enum TargetDisplays: String, CaseIterable, Codable, Sendable {
 
     public var title: String {
         switch self {
-        case .allDisplays: return "All displays"
-        case .builtInOnly: return "Built-in display"
-        case .externalOnly: return "External displays"
+        case .allDisplays: return String(dropletLocalized: "All displays")
+        case .builtInOnly: return String(dropletLocalized: "Built-in display")
+        case .externalOnly: return String(dropletLocalized: "External displays")
+        }
+    }
+
+    public var systemImage: String {
+        switch self {
+        case .allDisplays: return "laptopcomputer.and.ipad"
+        case .builtInOnly: return "laptopcomputer"
+        case .externalOnly: return "display"
         }
     }
 }
@@ -59,12 +81,22 @@ public enum CornerPreset: String, CaseIterable, Identifiable, Codable, Sendable 
 
     public var title: String {
         switch self {
-        case .mbp: return "MacBook Pro Liquid Retina"
-        case .proled: return "MacBook Pro PROLED XDR"
-        case .mba: return "MacBook Air"
-        case .subtle: return "Subtle"
-        case .deep: return "Deep CRT"
-        case .custom: return "Custom"
+        case .mbp: return String(dropletLocalized: "MacBook Pro Liquid Retina")
+        case .proled: return String(dropletLocalized: "MacBook Pro PROLED XDR")
+        case .mba: return String(dropletLocalized: "MacBook Air")
+        case .subtle: return String(dropletLocalized: "Subtle")
+        case .deep: return String(dropletLocalized: "Deep CRT")
+        case .custom: return String(dropletLocalized: "Custom")
+        }
+    }
+
+    public var systemImage: String {
+        switch self {
+        case .mbp, .proled: return "macbook"
+        case .mba: return "laptopcomputer"
+        case .subtle: return "rectangle"
+        case .deep: return "tv"
+        case .custom: return "slider.horizontal.3"
         }
     }
 
@@ -97,49 +129,64 @@ public final class CornersSettings: ObservableObject {
     private var isLoading = false
 
     @Published public var isEnabled: Bool = true {
-        didSet { save() }
+        didSet {
+            guard isEnabled != oldValue else { return }
+            persist(isEnabled, forKey: Keys.isEnabled)
+        }
     }
 
     @Published public var radius: CGFloat = 18 {
         didSet {
+            guard radius != oldValue else { return }
             if !isLoading && !isUpdatingPresetInternally {
                 updatePresetFromCurrentValues()
             }
-            save()
+            persist(Double(radius), forKey: Keys.radius)
         }
     }
 
     @Published public var style: CornerStyle = .squircle {
         didSet {
+            guard style != oldValue else { return }
             if !isLoading && !isUpdatingPresetInternally {
                 updatePresetFromCurrentValues()
             }
-            save()
+            persist(style.rawValue, forKey: Keys.style)
         }
     }
 
     @Published public var preset: CornerPreset = .mbp {
         didSet {
+            guard preset != oldValue else { return }
             if !isLoading, let config = preset.configuration {
                 isUpdatingPresetInternally = true
                 radius = config.radius
                 style = config.style
                 isUpdatingPresetInternally = false
             }
-            save()
+            persist(preset.rawValue, forKey: Keys.preset)
         }
     }
 
     @Published public var targetCorners: TargetCorners = .bottomOnly {
-        didSet { save() }
+        didSet {
+            guard targetCorners != oldValue else { return }
+            persist(targetCorners.rawValue, forKey: Keys.targetCorners)
+        }
     }
 
     @Published public var targetDisplays: TargetDisplays = .allDisplays {
-        didSet { save() }
+        didSet {
+            guard targetDisplays != oldValue else { return }
+            persist(targetDisplays.rawValue, forKey: Keys.targetDisplays)
+        }
     }
 
     @Published public var toggleShortcut: DropletKeyboardShortcut? {
-        didSet { save() }
+        didSet {
+            guard toggleShortcut != oldValue else { return }
+            persist(toggleShortcut, forKey: Keys.toggleShortcut)
+        }
     }
 
     public init(host: DropletHost? = nil) {
@@ -150,6 +197,10 @@ public final class CornersSettings: ObservableObject {
     public func setHost(_ host: DropletHost) {
         self.host = host
         load()
+    }
+
+    public func clearHost() {
+        host = nil
     }
 
     private func updatePresetFromCurrentValues() {
@@ -165,7 +216,7 @@ public final class CornersSettings: ObservableObject {
 
     private func load() {
         guard let preferences = host?.preferences else { return }
-        // Guard against didSet -> save() overwriting remaining keys with defaults mid-load.
+        // Guard against didSet -> persist() overwriting keys mid-load.
         isLoading = true
         defer { isLoading = false }
 
@@ -198,15 +249,9 @@ public final class CornersSettings: ObservableObject {
         }
     }
 
-    private func save() {
+    private func persist<T: Codable>(_ value: T?, forKey key: String) {
         guard !isLoading, let preferences = host?.preferences else { return }
-        preferences.setValue(isEnabled, forKey: Keys.isEnabled)
-        preferences.setValue(Double(radius), forKey: Keys.radius)
-        preferences.setValue(style.rawValue, forKey: Keys.style)
-        preferences.setValue(preset.rawValue, forKey: Keys.preset)
-        preferences.setValue(targetCorners.rawValue, forKey: Keys.targetCorners)
-        preferences.setValue(targetDisplays.rawValue, forKey: Keys.targetDisplays)
-        preferences.setValue(toggleShortcut, forKey: Keys.toggleShortcut)
+        preferences.setValue(value, forKey: key)
     }
 }
 
