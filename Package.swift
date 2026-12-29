@@ -14,19 +14,22 @@ let package = Package(
     dependencies: [
         // The same version as kit.minAPI in droplet.json: the oldest DroppyKit
         // the droplet uses. `droppykit update --raise` moves both.
-        .package(url: "https://gitlab.com/droppyformac1/droppykit.git", from: "1.26.0")
+        .package(url: "https://gitlab.com/droppyformac1/droppykit.git", from: "1.36.0")
     ],
     targets: [
         .target(
             name: "Corners",
-            dependencies: [.product(name: "DroppyKit", package: "droppykit")]
+            dependencies: [.product(name: "DroppyKit", package: "droppykit")],
+            exclude: ["Localizable.xcstrings"],
+            swiftSettings: [.swiftLanguageMode(.v5)]
         ),
         .executableTarget(
             name: "CornersHarness",
             dependencies: [
                 "Corners",
                 .product(name: "DroppyKitHarness", package: "droppykit")
-            ]
+            ],
+            swiftSettings: [.swiftLanguageMode(.v5)]
         )
     ]
 )

@@ -4,7 +4,7 @@
 //
 
 import AppKit
-import DroppyKit
+@_weakLinked import DroppyKit
 import SwiftUI
 
 public struct CornersSettingsPane: View {
@@ -22,10 +22,10 @@ public struct CornersSettingsPane: View {
             placementAndCurvatureSection
         }
         .onAppear {
-            engine.objectWillChange.send()
+            engine.refreshShortcutLabel()
         }
         .onReceive(NotificationCenter.default.publisher(for: NSApplication.didBecomeActiveNotification)) { _ in
-            engine.objectWillChange.send()
+            engine.refreshShortcutLabel()
         }
     }
 
@@ -33,47 +33,52 @@ public struct CornersSettingsPane: View {
 
     private var generalSection: some View {
         DropletSettingsSection {
-            settingsSectionHeader("General")
+            settingsSectionHeader(LocalizedStringKey(String(dropletLocalized: "General")))
         } content: {
             DropletSettingsCard {
                 DropletToggleRow(
-                    title: "Rounded corners",
-                    icon: "display",
-                    subtitle: "Overlays smooth rounded corners on your Mac's screen.",
+                    title: String(dropletLocalized: "Rounded corners"),
+                    subtitle: String(dropletLocalized: "Overlays smooth rounded corners on your Mac's screen."),
                     isOn: $settings.isEnabled
                 )
+                .dropletSettingsSearchAnchor("corners.enabled")
 
                 DropletControlRow(
-                    title: "Keyboard shortcut",
-                    infoTip: "Set or change the shortcut on Droppy's Shortcuts page."
+                    title: String(dropletLocalized: "Keyboard shortcut"),
+                    infoTip: String(dropletLocalized: "Set or change the shortcut on Droppy's Shortcuts page.")
                 ) {
                     Button(engine.shortcutLabel) {
                         _ = engine.host?.workspace.openShortcuts()
                     }
-                    .buttonStyle(.bordered)
-                    .help("Set on Droppy's Shortcuts page")
+                    .help(String(dropletLocalized: "Set on Droppy's Shortcuts page"))
                 }
+                .dropletSettingsSearchAnchor("corners.shortcut")
 
-                DropletGroupedPickerRow(
-                    title: "Preset",
-                    icon: "macbook",
-                    subtitle: "Hardware-matched curves for popular Apple displays"
-                ) {
-                    Picker("Preset", selection: $settings.preset) {
-                        ForEach(CornerPreset.allCases) { preset in
-                            Text(preset.title).tag(preset)
-                        }
-                    }
-                    .labelsHidden()
+                settingsUnifiedPickerRow(
+                    title: String(dropletLocalized: "Preset"),
+                    subtitle: String(dropletLocalized: "Hardware-matched curves for popular Apple displays."),
+                    options: CornerPreset.allCases,
+                    groupPosition: .middle,
+                    isSelected: { settings.preset == $0 },
+                    action: { settings.preset = $0 }
+                ) { preset, isSelected, isEnabled in
+                    settingsUnifiedSegmentLabel(
+                        icon: preset.systemImage,
+                        title: preset.title,
+                        isSelected: isSelected,
+                        isEnabled: isEnabled
+                    )
                 }
+                .dropletSettingsSearchAnchor("corners.preset")
 
                 DropletSliderRow(
-                    title: "Corner radius",
+                    title: String(dropletLocalized: "Corner radius"),
                     value: "\(Int(settings.radius)) pt",
                     binding: $settings.radius,
                     range: 4...40,
                     step: 1
                 )
+                .dropletSettingsSearchAnchor("corners.radius")
             }
         }
     }
@@ -82,59 +87,70 @@ public struct CornersSettingsPane: View {
 
     private var placementAndCurvatureSection: some View {
         DropletSettingsSection {
-            settingsSectionHeader("Placement and curvature")
+            settingsSectionHeader(LocalizedStringKey(String(dropletLocalized: "Placement and curvature")))
         } content: {
             DropletSettingsCard {
-                DropletGroupedPickerRow(
-                    title: "Curve style",
-                    icon: "circle.and.line.horizontal",
-                    subtitle: "Choose between Apple's G2 squircle curve or classic circular arcs"
-                ) {
-                    Picker("Curve style", selection: $settings.style) {
-                        ForEach(CornerStyle.allCases, id: \.self) { style in
-                            Text(style.title).tag(style)
-                        }
-                    }
-                    .labelsHidden()
+                settingsUnifiedPickerRow(
+                    title: String(dropletLocalized: "Curve style"),
+                    subtitle: String(dropletLocalized: "Choose between Apple's G2 squircle curve or classic circular arcs."),
+                    options: CornerStyle.allCases,
+                    groupPosition: .top,
+                    isSelected: { settings.style == $0 },
+                    action: { settings.style = $0 }
+                ) { style, isSelected, isEnabled in
+                    settingsUnifiedSegmentLabel(
+                        icon: style.systemImage,
+                        title: style.title,
+                        isSelected: isSelected,
+                        isEnabled: isEnabled
+                    )
                 }
+                .dropletSettingsSearchAnchor("corners.style")
 
-                DropletGroupedPickerRow(
-                    title: "Corners to round",
-                    icon: "rectangle.inset.filled",
-                    subtitle: "MacBooks with a notch only need bottom corners rounded"
-                ) {
-                    Picker("Corners", selection: $settings.targetCorners) {
-                        ForEach(TargetCorners.allCases, id: \.self) { target in
-                            Text(target.title).tag(target)
-                        }
-                    }
-                    .labelsHidden()
+                settingsUnifiedPickerRow(
+                    title: String(dropletLocalized: "Corners to round"),
+                    subtitle: String(dropletLocalized: "MacBooks with a notch only need bottom corners rounded."),
+                    options: TargetCorners.allCases,
+                    groupPosition: .middle,
+                    isSelected: { settings.targetCorners == $0 },
+                    action: { settings.targetCorners = $0 }
+                ) { target, isSelected, isEnabled in
+                    settingsUnifiedSegmentLabel(
+                        icon: target.systemImage,
+                        title: target.title,
+                        isSelected: isSelected,
+                        isEnabled: isEnabled
+                    )
                 }
+                .dropletSettingsSearchAnchor("corners.targetCorners")
 
-                DropletGroupedPickerRow(
-                    title: "Active displays",
-                    icon: "laptopcomputer.and.ipad",
-                    subtitle: "Select which connected displays display rounded corners"
-                ) {
-                    Picker("Displays", selection: $settings.targetDisplays) {
-                        ForEach(TargetDisplays.allCases, id: \.self) { display in
-                            Text(display.title).tag(display)
-                        }
-                    }
-                    .labelsHidden()
+                settingsUnifiedPickerRow(
+                    title: String(dropletLocalized: "Active displays"),
+                    subtitle: String(dropletLocalized: "Select which connected displays show rounded corners."),
+                    options: TargetDisplays.allCases,
+                    groupPosition: .middle,
+                    isSelected: { settings.targetDisplays == $0 },
+                    action: { settings.targetDisplays = $0 }
+                ) { display, isSelected, isEnabled in
+                    settingsUnifiedSegmentLabel(
+                        icon: display.systemImage,
+                        title: display.title,
+                        isSelected: isSelected,
+                        isEnabled: isEnabled
+                    )
                 }
+                .dropletSettingsSearchAnchor("corners.targetDisplays")
 
                 DropletControlRow(
-                    title: "Lock screen and screen saver",
-                    infoTip: "macOS strictly isolates the lock screen and screen saver inside loginwindow for system security, preventing third-party window overlays from drawing above them."
+                    title: String(dropletLocalized: "Lock screen and screen saver"),
+                    infoTip: String(dropletLocalized: "macOS isolates the lock screen and screen saver inside loginwindow for system security, preventing third-party window overlays from drawing above them.")
                 ) {
-                    Text("Restricted by macOS")
+                    DropletText("Restricted by macOS")
                         .font(.body)
                         .foregroundStyle(.secondary)
                 }
+                .dropletSettingsSearchAnchor("corners.lockScreen")
             }
         }
     }
 }
-
-

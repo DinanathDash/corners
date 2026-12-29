@@ -10,16 +10,19 @@ A Droplet for [Droppy](https://getdroppy.app), built with [DroppyKit](https://ge
 - **Apple continuous squircle curvature.** Emulates Apple's native continuous superellipse (G2 curvature / ~60% corner smoothing), alongside a classic circular arc mode.
 - **Micro corner overlays.** Renders only at the screen corners with zero CPU overhead, zero extra compositing latency, and no ProMotion 120Hz frame drops.
 - **Mouse passthrough.** Completely non-interactive and transparent to clicks, drags, full-screen apps, and Dock interactions.
-- **Interactive shelf widget.** Live shelf widget featuring active play/pause wash button styling, dynamic greying out when paused, and solo and paired layouts.
-- **Island notification HUD.** Transient island pill and expanded HUD card with leading corner art, trailing radius indicator, and quick actions to toggle or jump to settings.
+- **Shelf widget.** Live shelf widget with play/pause wash button styling, dimmed state when paused, solo and paired layouts (with paired header hiding), and a right-click menu for Pause/Resume, Presets, and Settings.
+- **Command Center tiles.** Quick Rounded corners toggle tile (with compact notch support and detail popover) and Corner radius slider tile.
+- **Thunderstorm integration.** Search and control Corners from `/corners` with live inspector preview and actions for toggling, presets, curve style, placement, and display targets.
+- **Island notification pill.** Transient island pill showing active/paused state and current radius when toggling rounded corners.
 - **Droppy shortcuts integration.** Direct keyboard shortcut support managed through Droppy's native Shortcuts settings with live chord readout.
+- **Localized.** Translated across all 28 languages supported by Droppy.
 
 ## How to use it
 
 1. Activate Corners in Droppy.
 2. In Settings, select your desired corner radius or choose a preset like **MacBook Pro Liquid Retina** or **MacBook Pro PROLED XDR**.
 3. Choose whether to round bottom corners only or all four corners, and whether to apply to the built-in screen, external monitors, or all displays.
-4. Toggle corners anytime via the shelf widget or your configured keyboard shortcut.
+4. Toggle corners or adjust radius anytime via the shelf widget, Command Center, Thunderstorm (`/corners`), or your configured keyboard shortcut.
 
 ## Settings
 

@@ -5,7 +5,7 @@
 
 import AppKit
 import Combine
-import DroppyKit
+@_weakLinked import DroppyKit
 import Foundation
 import SwiftUI
 
@@ -31,21 +31,23 @@ public final class CornersDroplet: NSObject, ObservableObject, Droplet {
 
     public override init() {
         super.init()
+    }
+
+    public func activate(host: DropletHost) throws {
+        cancellables.removeAll()
+        self.host = host
+        host.log.info("Corners activated")
+
         engine.settings.objectWillChange
             .receive(on: RunLoop.main)
             .sink { [weak self] _ in
                 self?.objectWillChange.send()
             }
             .store(in: &cancellables)
-    }
-
-    public func activate(host: DropletHost) throws {
-        self.host = host
-        host.log.info("Corners activated")
 
         host.shortcuts.register(
             id: Self.toggleShortcutID,
-            title: "Toggle rounded corners",
+            title: String(dropletLocalized: "Toggle rounded corners"),
             defaultShortcut: nil
         ) { [weak self] in
             self?.toggleEnabled(showHUD: true)
@@ -67,13 +69,13 @@ public final class CornersDroplet: NSObject, ObservableObject, Droplet {
         engine.settings.isEnabled.toggle()
         let isEnabled = engine.settings.isEnabled
         host?.log.info("Corners \(isEnabled ? "enabled" : "paused")")
+        host?.thunderstorm.invalidateResults()
 
         if showHUD {
             CornersHUD.presentToggle(
                 isEnabled: isEnabled,
                 radius: engine.settings.radius,
-                host: host,
-                droplet: self
+                host: host
             )
         }
     }
@@ -86,7 +88,7 @@ extension CornersDroplet: ShelfWidgetCompositionProviding {
         [
             ShelfWidgetDescriptor(
                 id: Self.widgetID,
-                title: "Corners",
+                title: String(dropletLocalized: "Corners"),
                 systemImage: "display",
                 layoutTraits: ShelfWidgetLayoutTraits(
                     single: ShelfWidgetModeSize(width: 420, contentHeight: 124),
@@ -98,7 +100,7 @@ extension CornersDroplet: ShelfWidgetCompositionProviding {
     }
 
     public func makeWidgetContent(_ id: ShelfWidgetID, layout: ShelfWidgetLayout) -> AnyView {
-        AnyView(CornersWidget(droplet: self))
+        AnyView(CornersWidget(droplet: self, layout: layout))
     }
 
     public func makeWidgetSettingsPopover(_ id: ShelfWidgetID) -> AnyView? { nil }
@@ -117,17 +119,17 @@ extension CornersDroplet: SettingsPaneProviding {
 
     public var settingsSearchEntries: [SettingsSearchEntry] {
         [
-            SettingsSearchEntry(title: "Rounded corners", keywords: ["corners", "screen", "bezel", "display", "squircle"]),
-            SettingsSearchEntry(title: "Corner radius", keywords: ["radius", "pixels", "points", "size", "curve"]),
-            SettingsSearchEntry(title: "Preset", keywords: ["preset", "macbook", "proled", "air", "crt"]),
-            SettingsSearchEntry(title: "Curve style", keywords: ["squircle", "circular", "g2", "continuous"]),
-            SettingsSearchEntry(title: "Corners to round", keywords: ["bottom", "four", "placement", "notch"]),
-            SettingsSearchEntry(title: "Active displays", keywords: ["builtin", "external", "monitor", "screens"]),
-            SettingsSearchEntry(title: "Keyboard shortcut", keywords: ["shortcut", "hotkey", "toggle"])
+            SettingsSearchEntry(title: String(dropletLocalized: "Rounded corners"), keywords: ["corners", "screen", "bezel", "display", "squircle"], anchorID: "corners.enabled"),
+            SettingsSearchEntry(title: String(dropletLocalized: "Keyboard shortcut"), keywords: ["shortcut", "hotkey", "toggle"], anchorID: "corners.shortcut"),
+            SettingsSearchEntry(title: String(dropletLocalized: "Preset"), keywords: ["preset", "macbook", "proled", "air", "crt"], anchorID: "corners.preset"),
+            SettingsSearchEntry(title: String(dropletLocalized: "Corner radius"), keywords: ["radius", "pixels", "points", "size", "curve"], anchorID: "corners.radius"),
+            SettingsSearchEntry(title: String(dropletLocalized: "Curve style"), keywords: ["squircle", "circular", "g2", "continuous"], anchorID: "corners.style"),
+            SettingsSearchEntry(title: String(dropletLocalized: "Corners to round"), keywords: ["bottom", "four", "placement", "notch"], anchorID: "corners.targetCorners"),
+            SettingsSearchEntry(title: String(dropletLocalized: "Active displays"), keywords: ["builtin", "external", "monitor", "screens"], anchorID: "corners.targetDisplays"),
+            SettingsSearchEntry(title: String(dropletLocalized: "Lock screen and screen saver"), keywords: ["lock", "saver", "loginwindow", "restricted"], anchorID: "corners.lockScreen")
         ]
     }
 }
-
 
 // MARK: - HUD presenting
 

@@ -1,22 +1,26 @@
 {
   "id": "corners",
   "name": "Corners",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "summary": "Rounded screen corners matching modern MacBook displays",
   "description": "Corners gives your Mac's screen smoothly rounded bottom corners to mirror the top corners of modern Apple displays, or softens all four corners of external monitors.\n\nChoose between Apple's continuous squircle curve or classic circular rounding, customize the corner radius with a quick slider or presets (including the exact 18 pt MacBook Pro match), and pick which displays to round.\n\nThe lightweight corner overlays pass all mouse clicks and gestures straight through to your apps and the Dock with zero latency and zero impact on ProMotion battery life.",
   "category": "System",
   "kit": {
     "abi": 1,
-    "minAPI": "1.26.0"
+    "minAPI": "1.36.0"
   },
-  "minAppVersion": "15.3.0",
+  "minAppVersion": "17.0.0",
   "capabilities": [
+    "command-center",
     "global-shortcuts",
-    "hud"
+    "hud",
+    "thunderstorm"
   ],
   "capabilityReasons": {
+    "command-center": "Adds a rounded corners toggle and radius slider tile to Command Center.",
     "global-shortcuts": "Toggles rounded screen corners on and off with a keyboard shortcut.",
-    "hud": "Shows status when toggling rounded corners."
+    "hud": "Shows status when toggling rounded corners.",
+    "thunderstorm": "Lets you toggle rounded corners, switch presets, and change curve or display settings from Thunderstorm."
   },
   "surfaces": [
     "shelf-widget",

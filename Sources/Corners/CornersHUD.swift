@@ -4,63 +4,62 @@
 //
 
 import AppKit
-import DroppyKit
+@_weakLinked import DroppyKit
 import SwiftUI
 
 @MainActor
 enum CornersHUD {
     static let toggleHUDID = "corners.toggle.hud"
 
+    /// Presents Droppy's Island Notification Pill when rounded corners are paused or resumed.
     static func presentToggle(
         isEnabled: Bool,
         radius: CGFloat,
-        host: DropletHost?,
-        droplet: CornersDroplet?
+        host: DropletHost?
     ) {
         guard let host, host.isGranted(.hud) else { return }
 
-        let title = isEnabled ? "Corners active" : "Corners paused"
+        let title = isEnabled
+            ? String(dropletLocalized: "Corners active")
+            : String(dropletLocalized: "Corners paused")
         let message = isEnabled
-            ? "Display corners rounded (\(Int(radius)) pt)"
-            : "Display corners paused"
-        let systemImage = isEnabled ? "display" : "display.trianglebadge.exclamationmark"
+            ? String(format: String(dropletLocalized: "Display corners rounded (%d pt)"), Int(radius))
+            : String(dropletLocalized: "Display corners paused")
+        let systemImage = isEnabled ? "play.fill" : "pause.fill"
         let tint: Color = isEnabled ? .green : .orange
-        let trailingText = isEnabled ? "\(Int(radius)) pt" : "Off"
-        let label = isEnabled ? "Corners active (\(Int(radius)) pt)" : "Corners paused"
-
-        let actions = [
-            DropletHUDAction(title: isEnabled ? "Pause" : "Resume") { [weak droplet] in
-                droplet?.toggleEnabled(showHUD: true)
-            },
-            DropletHUDAction(title: "Settings", isPrimary: true) {
-                _ = host.workspace.openSettings()
-            }
-        ]
+        let trailingText = isEnabled ? "\(Int(radius)) pt" : String(dropletLocalized: "Paused")
+        let label = isEnabled
+            ? String(format: String(dropletLocalized: "Corners active (%d pt)"), Int(radius))
+            : String(dropletLocalized: "Corners paused")
 
         let card = DropletHUDCard(
             title: title,
             message: message,
             art: DropletHUDArt {
-                CornerCardArt(isEnabled: isEnabled)
+                Image(systemName: systemImage)
+                    .font(.system(size: 15, weight: .semibold))
+                    .foregroundStyle(tint)
             },
             systemImage: systemImage,
             tint: tint,
             progress: nil,
             trailingText: trailingText,
-            actions: actions
+            actions: []
         )
 
         let request = DropletHUDRequest(
             id: toggleHUDID,
-            duration: 3.0,
+            duration: 2.0,
             priority: .normal,
             accessibilityLabel: label,
             card: card,
             isExpanded: true
         ) {
-            CornerThumbnailView(isEnabled: isEnabled, size: 24)
+            Image(systemName: systemImage)
+                .font(.system(size: DroppyLiveActivityMetrics.iconSize, weight: .semibold))
+                .foregroundStyle(tint)
         } trailing: {
-            Text(trailingText)
+            Text(verbatim: trailingText)
                 .font(.system(size: 12, weight: .medium))
         }
 
@@ -69,38 +68,5 @@ enum CornersHUD {
 
     static func dismiss(host: DropletHost?) {
         host?.hud.dismiss(id: toggleHUDID)
-    }
-}
-
-// MARK: - HUD Card Art & Thumbnail
-
-struct CornerCardArt: View {
-    let isEnabled: Bool
-
-    var body: some View {
-        ZStack {
-            RoundedRectangle(cornerRadius: 8, style: .continuous)
-                .fill(Color.black.opacity(0.4))
-            Image(systemName: isEnabled ? "display" : "display.trianglebadge.exclamationmark")
-                .font(.system(size: 20, weight: .semibold))
-                .foregroundStyle(isEnabled ? Color.green : Color.orange)
-        }
-        .frame(width: 40, height: 40)
-    }
-}
-
-struct CornerThumbnailView: View {
-    let isEnabled: Bool
-    var size: CGFloat = 24
-
-    var body: some View {
-        ZStack {
-            RoundedRectangle(cornerRadius: 4, style: .continuous)
-                .fill(Color.black.opacity(0.35))
-            Image(systemName: isEnabled ? "display" : "display.trianglebadge.exclamationmark")
-                .font(.system(size: size * 0.6, weight: .semibold))
-                .foregroundStyle(isEnabled ? Color.green : Color.orange)
-        }
-        .frame(width: size, height: size)
     }
 }

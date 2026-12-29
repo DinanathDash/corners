@@ -5,7 +5,7 @@
 
 import AppKit
 import Combine
-import DroppyKit
+@_weakLinked import DroppyKit
 import Foundation
 
 @MainActor
@@ -20,21 +20,38 @@ public final class CornersEngine: ObservableObject {
     }
 
     private var activeWindows: [WindowKey: CornerOverlayWindow] = [:]
+    private var pendingRefresh: DispatchWorkItem?
+    private var pendingReorder = false
+    private var isRunning = false
 
-    public var shortcutLabel: String {
-        if let shortcut = host?.shortcuts.currentShortcut(id: CornersDroplet.toggleShortcutID) ?? settings.toggleShortcut {
-            return shortcut.displayString
-        }
-        return "Set up"
+    @Published public private(set) var shortcutLabel: String = String(dropletLocalized: "Set up")
+
+    public convenience init() {
+        self.init(settings: CornersSettings())
     }
 
-    public init(settings: CornersSettings = CornersSettings()) {
+    public init(settings: CornersSettings) {
         self.settings = settings
     }
 
+    public func refreshShortcutLabel() {
+        let next: String
+        if let shortcut = host?.shortcuts.currentShortcut(id: CornersDroplet.toggleShortcutID) ?? settings.toggleShortcut {
+            next = shortcut.displayString
+        } else {
+            next = String(dropletLocalized: "Set up")
+        }
+        if shortcutLabel != next {
+            shortcutLabel = next
+        }
+    }
+
     public func start(with host: DropletHost) {
+        stop()
         self.host = host
+        self.isRunning = true
         settings.setHost(host)
+        refreshShortcutLabel()
 
         let nc = NotificationCenter.default
         let wsNc = NSWorkspace.shared.notificationCenter
@@ -43,7 +60,7 @@ public final class CornersEngine: ObservableObject {
         nc.publisher(for: NSApplication.didChangeScreenParametersNotification)
             .receive(on: RunLoop.main)
             .sink { [weak self] _ in
-                self?.refreshWindows()
+                self?.scheduleRefresh(reorder: true)
             }
             .store(in: &cancellables)
 
@@ -51,14 +68,14 @@ public final class CornersEngine: ObservableObject {
         wsNc.publisher(for: NSWorkspace.screensDidWakeNotification)
             .receive(on: RunLoop.main)
             .sink { [weak self] _ in
-                self?.refreshWindows()
+                self?.scheduleRefresh(reorder: true)
             }
             .store(in: &cancellables)
 
         wsNc.publisher(for: NSWorkspace.sessionDidBecomeActiveNotification)
             .receive(on: RunLoop.main)
             .sink { [weak self] _ in
-                self?.refreshWindows()
+                self?.scheduleRefresh(reorder: true)
             }
             .store(in: &cancellables)
 
@@ -73,7 +90,7 @@ public final class CornersEngine: ObservableObject {
             dnc.publisher(for: name)
                 .receive(on: RunLoop.main)
                 .sink { [weak self] _ in
-                    guard let self, self.settings.isEnabled else { return }
+                    guard let self, self.isRunning, self.settings.isEnabled else { return }
                     for window in self.activeWindows.values {
                         window.orderFrontRegardless()
                         TopWindowElevator.shared.elevate(window: window)
@@ -82,28 +99,46 @@ public final class CornersEngine: ObservableObject {
                 .store(in: &cancellables)
         }
 
-        // Settings updates
+        // Settings updates (coalesced so preset changes refresh once)
         settings.objectWillChange
             .receive(on: RunLoop.main)
             .sink { [weak self] _ in
                 self?.objectWillChange.send()
-                DispatchQueue.main.async {
-                    self?.refreshWindows()
-                }
+                self?.scheduleRefresh(reorder: false)
             }
             .store(in: &cancellables)
 
-        refreshWindows()
+        refreshWindows(reorder: true)
     }
 
     public func stop() {
+        isRunning = false
+        pendingReorder = false
+        pendingRefresh?.cancel()
+        pendingRefresh = nil
         cancellables.removeAll()
         tearDownAllWindows()
+        settings.clearHost()
         host = nil
     }
 
-    public func refreshWindows() {
-        guard settings.isEnabled else {
+    private func scheduleRefresh(reorder: Bool) {
+        guard isRunning else { return }
+        pendingReorder = pendingReorder || reorder
+        pendingRefresh?.cancel()
+        let work = DispatchWorkItem { [weak self] in
+            guard let self, self.isRunning else { return }
+            let shouldReorder = self.pendingReorder
+            self.pendingReorder = false
+            self.pendingRefresh = nil
+            self.refreshWindows(reorder: shouldReorder)
+        }
+        pendingRefresh = work
+        DispatchQueue.main.async(execute: work)
+    }
+
+    public func refreshWindows(reorder: Bool = false) {
+        guard isRunning, settings.isEnabled else {
             tearDownAllWindows()
             return
         }
@@ -130,8 +165,10 @@ public final class CornersEngine: ObservableObject {
 
                 if let window = activeWindows[key] {
                     window.update(screen: screen, radius: settings.radius, style: settings.style)
-                    window.orderFrontRegardless()
-                    TopWindowElevator.shared.elevate(window: window)
+                    if reorder {
+                        window.orderFrontRegardless()
+                        TopWindowElevator.shared.elevate(window: window)
+                    }
                 } else {
                     let window = CornerOverlayWindow(
                         corner: corner,
